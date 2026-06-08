@@ -1,7 +1,5 @@
-# Tauri + React + Typescript
+*Task Clock* is just a simple clock which can help you track what you are doing.
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+![alt text](<resources/ui.png>)
 
-## Recommended IDE Setup
-
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+![alt text](<resources/ui-pinned.png>)
