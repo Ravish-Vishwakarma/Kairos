@@ -3,7 +3,7 @@ mod timer;
 
 use db::DbPath;
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
-use tauri::tray::TrayIconBuilder;
+use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::Manager;
 
 #[tauri::command]
@@ -65,60 +65,6 @@ fn get_timer_state(timer: tauri::State<timer::Timer>) -> Result<timer::TimerStat
     })
 }
 
-#[cfg(target_os = "windows")]
-#[tauri::command]
-fn pin_to_desktop(window: tauri::Window) -> Result<(), String> {
-    use raw_window_handle::HasWindowHandle;
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetDesktopWindow, SetParent, SetWindowPos, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    };
-    let handle = window.window_handle().map_err(|e| e.to_string())?;
-    let raw = handle.as_raw();
-    match raw {
-        raw_window_handle::RawWindowHandle::Win32(win32) => {
-            unsafe {
-                let hwnd = win32.hwnd.get() as *mut std::ffi::c_void;
-                let desktop = GetDesktopWindow();
-                SetParent(hwnd, desktop);
-                SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-            }
-            Ok(())
-        }
-        _ => Err("Not a Windows window".into()),
-    }
-}
-
-#[cfg(target_os = "windows")]
-#[tauri::command]
-fn unpin_from_desktop(window: tauri::Window) -> Result<(), String> {
-    use raw_window_handle::HasWindowHandle;
-    use windows_sys::Win32::UI::WindowsAndMessaging::SetParent;
-    let handle = window.window_handle().map_err(|e| e.to_string())?;
-    let raw = handle.as_raw();
-    match raw {
-        raw_window_handle::RawWindowHandle::Win32(win32) => {
-            unsafe {
-                let hwnd = win32.hwnd.get() as *mut std::ffi::c_void;
-                SetParent(hwnd, std::ptr::null_mut());
-            }
-            Ok(())
-        }
-        _ => Err("Not a Windows window".into()),
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-#[tauri::command]
-fn pin_to_desktop() -> Result<(), String> {
-    Err("Not supported on this platform".into())
-}
-
-#[cfg(not(target_os = "windows"))]
-#[tauri::command]
-fn unpin_from_desktop() -> Result<(), String> {
-    Err("Not supported on this platform".into())
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -156,23 +102,36 @@ pub fn run() {
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().cloned().unwrap())
                 .menu(&menu)
-                .on_menu_event(|app, event| {
-                    match event.id.as_ref() {
-                        "show" => {
-                            if let Some(window) = app.get_webview_window("main") {
-                                let _ = window.show();
-                                let _ = window.set_focus();
+                .tooltip("Task Clock")
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                    "hide" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.hide();
+                        }
+                    }
+                    "quit" => {
+                        app.exit(0);
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click { button, .. } = event {
+                        match button {
+                            MouseButton::Left => {
+                                if let Some(window) = tray.app_handle().get_webview_window("main") {
+                                    let _ = window.show();
+                                    let _ = window.set_focus();
+                                }
                             }
+
+                            _ => {}
                         }
-                        "hide" => {
-                            if let Some(window) = app.get_webview_window("main") {
-                                let _ = window.hide();
-                            }
-                        }
-                        "quit" => {
-                            app.exit(0);
-                        }
-                        _ => {}
                     }
                 })
                 .build(app)
@@ -193,8 +152,6 @@ pub fn run() {
             pause_timer,
             resume_timer,
             get_timer_state,
-            pin_to_desktop,
-            unpin_from_desktop,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -19,6 +19,7 @@
         "skipTaskbar": true,
         "transparent": true,
         "resizable": true,
+        "fullscreen": false,
         "acceptFirstMouse": true
       }
     ],

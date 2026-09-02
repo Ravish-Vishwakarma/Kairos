@@ -80,6 +80,7 @@ function TodoItem({
 
   return (
     <div
+      data-tauri-drag-region="false"
       className={`relative flex items-center gap-1.5 p-1.5 rounded-md border cursor-pointer transition-all ${
         isActive
           ? "dark:bg-neutral-800/80 bg-neutral-200/80"

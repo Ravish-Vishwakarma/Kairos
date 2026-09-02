@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PhysicalSize } from "@tauri-apps/api/dpi";
 import { Footer } from "./components/footer";
-import { PinOff } from "lucide-react";
+import { PinOff, Play, Pause } from "lucide-react";
 import { TodoBody, getColor } from "./components/todo";
 import "./App.css";
 
@@ -49,8 +49,8 @@ function App() {
     const win = getCurrentWindow();
     await win.setAlwaysOnTop(next);
     if (next) {
-      await win.setSize(new PhysicalSize(200, 270));
-      await win.setMinSize(new PhysicalSize(200, 270));
+      await win.setSize(new PhysicalSize(180, 200));
+      await win.setMinSize(new PhysicalSize(180, 200));
     } else {
       await win.setSize(new PhysicalSize(320, 500));
       await win.setMinSize(new PhysicalSize(320, 500));
@@ -179,88 +179,112 @@ function App() {
     }
   }
 
-  const ringRadius = 72;
-  const ringCirc = 2 * Math.PI * ringRadius;
-  const ringProgress = (activeProgress || 0) * ringCirc;
   const activeElapsed = activeClock?.elapsed ?? 0;
   const activeTotal = activeClock?.time ?? 0;
 
+  const completedCount = clocks.filter((c) => c.elapsed >= c.time).length;
+
   return isCompact ? (
-    <div data-tauri-drag-region className="flex flex-col h-dvh p-3 gap-1.5 bg-neutral-100/50 dark:bg-neutral-900/50 rounded-lg">
-      <div className="flex flex-col items-center gap-2 flex-1">
-        <svg className="w-44 h-44" viewBox="0 0 160 160">
-          <circle
-            cx="80" cy="80" r={ringRadius}
-            fill="none" stroke="var(--border)" strokeWidth="6"
-          />
-          <circle
-            cx="80" cy="80" r={ringRadius}
-            fill="none"
-            stroke={activeTodoId ? getColor(activeTodoId) : "var(--foreground)"}
-            strokeWidth="6"
-            strokeDasharray={`${ringProgress} ${ringCirc - ringProgress}`}
-            strokeLinecap="round"
-            transform="rotate(-90 80 80)"
-            className="transition-all duration-1000"
-          />
-          <text
-            x="80" y="72" textAnchor="middle"
-            className="fill-foreground"
-            style={{ fontSize: 18, fontWeight: 700, fontFamily: "var(--font-sans)" }}
-          >
-            {fmtTime(activeElapsed)}
-          </text>
-          <text
-            x="80" y="92" textAnchor="middle"
-            className="fill-muted-foreground"
-            style={{ fontSize: 11, fontFamily: "var(--font-sans)" }}
-          >
-            {activeTodoId ? `/ ${fmtTime(activeTotal)}` : "No active task"}
-          </text>
-        </svg>
+    <div data-tauri-drag-region className="flex flex-col h-dvh p-2 gap-1 bg-neutral-100/50 dark:bg-black/80 rounded-lg">
+      <div data-tauri-drag-region className="flex flex-col items-center gap-0.5 pt-1">
+        <span className="text-xl font-bold tabular-nums text-foreground">
+          {activeTodoId ? fmtTime(activeElapsed) : "0:00:00"}
+        </span>
         {activeClock ? (
-          <p className="text-xs text-muted-foreground text-center truncate max-w-[180px]">
-            {activeClock.name}
-          </p>
-        ) : null}
+          <>
+            <span className="text-[10px] text-muted-foreground tabular-nums">
+              / {fmtTime(activeTotal)}
+            </span>
+            <span className="text-[11px] text-muted-foreground text-center truncate max-w-[180px]">
+              {activeClock.name}
+            </span>
+          </>
+        ) : (
+          <span className="text-[11px] text-muted-foreground">No active task</span>
+        )}
       </div>
-      <div className="space-y-0.5">
-        <div className="flex justify-between items-center text-[10px] text-muted-foreground">
-          <span>Total Progress</span>
+
+      <div data-tauri-drag-region className="flex-1 overflow-y-auto min-h-0 px-0.5 compact-scrollbar">
+        {sortedClocks.map((c) => {
+          const pct = c.time > 0 ? Math.round((c.elapsed / c.time) * 100) : 0;
+          const isActive = c.id === activeTodoId;
+          const isDone = c.elapsed >= c.time;
+          return (
+            <button
+              key={c.id}
+              data-tauri-drag-region="false"
+              onClick={() => handleSelect(c.id)}
+              className={`w-full flex items-center gap-1.5 px-1.5 py-[3px] rounded text-left transition-colors cursor-pointer ${
+                isActive
+                  ? "bg-black/10 dark:bg-white/10"
+                  : "hover:bg-black/5 dark:hover:bg-white/5"
+              } ${isDone && !isActive ? "opacity-40" : ""}`}
+            >
+              <span
+                className="size-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: getColor(c.id) }}
+              />
+              <span className="text-[11px] truncate flex-1">{c.name}</span>
+              <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
+                {pct}%
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div data-tauri-drag-region className="space-y-0.5 pt-0.5 border-t border-border/40">
+        <div className="flex items-center gap-1">
           <button
+            data-tauri-drag-region="false"
+            onClick={handlePlayPause}
+            disabled={!activeTodoId && !isRunning}
+            className="size-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            {isRunning ? (
+              <Pause className="size-3.5" />
+            ) : (
+              <Play className="size-3.5" />
+            )}
+          </button>
+          <div className="flex-1 h-2.5 bg-muted rounded-sm overflow-hidden flex">
+            {clocks.map((c) => {
+              const pct = totalTime > 0 ? (c.elapsed / totalTime) * 100 : 0;
+              if (pct <= 0) return null;
+              return (
+                <div
+                  key={c.id}
+                  className="h-full first:rounded-l-sm last:rounded-r-sm"
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: getColor(c.id),
+                  }}
+                />
+              );
+            })}
+          </div>
+          <span className="text-[9px] text-muted-foreground tabular-nums shrink-0">
+            {completedCount}/{clocks.length}
+          </span>
+          <button
+            data-tauri-drag-region="false"
             onClick={toggleCompact}
-            className="size-5 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+            className="size-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
           >
             <PinOff className="size-3 text-muted-foreground" />
           </button>
-        </div>
-        <div className="w-full h-3 bg-muted rounded-sm overflow-hidden flex">
-          {clocks.map((c) => {
-            const pct = totalTime > 0 ? (c.elapsed / totalTime) * 100 : 0;
-            if (pct <= 0) return null;
-            return (
-              <div
-                key={c.id}
-                className="h-full first:rounded-l-sm last:rounded-r-sm"
-                style={{
-                  width: `${pct}%`,
-                  backgroundColor: getColor(c.id),
-                }}
-              />
-            );
-          })}
         </div>
       </div>
     </div>
   ) : (
     <>
-      <div className="flex flex-col h-dvh p-1.5 gap-0.5 rounded-lg bg-neutral-100/85 dark:bg-neutral-900/85">
-        <div className="space-y-0.5 px-0.5">
-          <div className="flex justify-between text-[10px] text-muted-foreground">
+      <div data-tauri-drag-region className="flex flex-col h-dvh p-1.5 gap-0.5 rounded-lg bg-neutral-100/85 dark:bg-neutral-900/85">
+        <div data-tauri-drag-region className="space-y-0.5 px-0.5">
+          <div data-tauri-drag-region className="flex justify-between text-[10px] text-muted-foreground">
             <span>Total Progress</span>
             <span className="tabular-nums">{Math.round(globalProgress * 100)}%</span>
           </div>
-          <div className="flex justify-between text-[10px] text-muted-foreground/70">
+          <div data-tauri-drag-region className="flex justify-between text-[10px] text-muted-foreground/70">
             <span className="tabular-nums">{fmtTime(timeRemaining)} left</span>
             <span className="tabular-nums">~{fmtExpected}</span>
           </div>
@@ -283,7 +307,7 @@ function App() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto min-h-0">
+        <div data-tauri-drag-region className="flex-1 overflow-y-auto min-h-0">
           <TodoBody
             clocks={sortedClocks}
             activeTodoId={activeTodoId}

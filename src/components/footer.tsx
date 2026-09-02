@@ -94,21 +94,12 @@ function Footer({
     onToggleCompact: () => void
 }) {
     const [isAdding, setIsAdding] = useState(false)
-    const [isPinned, setIsPinned] = useState(false)
-
-    async function toggleDesktopPin() {
-        if (isPinned) {
-            await invoke("unpin_from_desktop")
-        } else {
-            await invoke("pin_to_desktop")
-        }
-        setIsPinned(!isPinned)
-    }
 
     return (
-        <div className="space-y-1 pt-1 border-t border-border/50">
+        <div data-tauri-drag-region className="space-y-1 pt-1 border-t border-border/50">
             <div className="flex gap-1">
                 <Button
+                    data-tauri-drag-region="false"
                     onClick={onPlayPause}
                     size={"icon"}
                     variant={isRunning ? "outline" : "default"}
@@ -118,6 +109,7 @@ function Footer({
                     {isRunning ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
                 </Button>
                 <Button
+                    data-tauri-drag-region="false"
                     onClick={onReset}
                     size={"icon"}
                     variant={"outline"}
@@ -130,6 +122,7 @@ function Footer({
                     className="flex-1 h-8 bg-transparent"
                 />
                 <Button
+                    data-tauri-drag-region="false"
                     onClick={onToggleTheme}
                     size={"icon"}
                     variant={"outline"}
@@ -138,6 +131,7 @@ function Footer({
                     {isDark ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
                 </Button>
                 <Button
+                    data-tauri-drag-region="false"
                     onClick={onToggleCompact}
                     size={"icon"}
                     variant={isCompact ? "default" : "outline"}
@@ -146,14 +140,7 @@ function Footer({
                     {isCompact ? <Pin className="size-3.5" /> : <PinOff className="size-3.5" />}
                 </Button>
                 <Button
-                    onClick={toggleDesktopPin}
-                    size={"icon"}
-                    variant={isPinned ? "default" : "outline"}
-                    className="size-7"
-                >
-                    <Monitor className="size-3.5" />
-                </Button>
-                <Button
+                    data-tauri-drag-region="false"
                     onClick={() => setIsAdding(!isAdding)}
                     size={"icon"}
                     variant={"outline"}
