@@ -1,4 +1,4 @@
-import { Plus, Play, Pause, RotateCcw, X, Sun, Moon, Pin, PinOff, Monitor } from "lucide-react"
+import { Plus, Play, Pause, RotateCcw, X, Sun, Moon, Pin, PinOff } from "lucide-react"
 import { Button } from "./ui/button"
 import { useState } from "react"
 import { Input } from "./ui/input"
