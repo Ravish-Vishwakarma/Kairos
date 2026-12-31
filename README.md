@@ -1,12 +1,12 @@
 <div align="center">
 
-  <img src="resources/task clock.png" alt="Task Clock Logo" width="160">
+  <img src="resources/kairos.png" alt="Kairos Logo" width="160">
 
-  # Task Clock
+  # Kairos
 
   **A minimal, always-visible timer to help you track what you are doing.**
 
-  Add a task, set a duration, and let Task Clock count down — pin it as a tiny always-on-top widget while you work.
+  Add a task, set a duration, and let Kairos count down — pin it as a tiny always-on-top widget while you work.
 
   [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri)](https://v2.tauri.app)
   [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev)
@@ -23,7 +23,7 @@
 
 | | |
 |:---:|:---:|
-| ![Task Clock — Light Theme](resources/ui-light.png) | ![Task Clock — Dark Theme](resources/ui-dark.png) |
+| ![Kairos — Light Theme](resources/ui-light.png) | ![Kairos — Dark Theme](resources/ui-dark.png) |
 | **Light** | **Dark** |
 | ![Compact — Light Theme](resources/ui-pinned-light.png) | ![Compact — Dark Theme](resources/ui-pinned-dark.png) |
 | **Compact · Light** | **Compact · Dark** |
@@ -165,7 +165,7 @@ The compiled installer/app will be placed in `src-tauri/target/release/`.
 ## Project Structure
 
 ```
-Task-Clock/
+Kairos/
 ├── src/                        # Frontend
 │   ├── App.tsx                 # Main component (normal + compact views)
 │   ├── App.css                 # Tailwind + shadcn theme + custom scrollbars

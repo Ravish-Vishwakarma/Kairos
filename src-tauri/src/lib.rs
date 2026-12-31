@@ -6,65 +6,6 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::Manager;
 
-#[tauri::command]
-fn start_timer(
-    db_path: tauri::State<DbPath>,
-    timer: tauri::State<timer::Timer>,
-    todo_id: i64,
-) -> Result<(), String> {
-    let conn = rusqlite::Connection::open(&db_path.0).map_err(|e| e.to_string())?;
-    let (total, elapsed, name) = conn
-        .query_row(
-            "SELECT time, elapsed, name FROM clocks WHERE id = ?1",
-            rusqlite::params![todo_id],
-            |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    row.get::<_, i64>(1)?,
-                    row.get::<_, String>(2)?,
-                ))
-            },
-        )
-        .map_err(|e| e.to_string())?;
-
-    let mut s = timer.state.lock().unwrap();
-    s.active_todo_id = Some(todo_id);
-    s.task_name = name;
-    s.elapsed = elapsed;
-    s.total = total;
-    s.running = true;
-
-    Ok(())
-}
-
-#[tauri::command]
-fn pause_timer(timer: tauri::State<timer::Timer>) -> Result<i64, String> {
-    let mut s = timer.state.lock().unwrap();
-    s.running = false;
-    let elapsed = s.elapsed;
-    Ok(elapsed)
-}
-
-#[tauri::command]
-fn resume_timer(timer: tauri::State<timer::Timer>, todo_id: i64) -> Result<(), String> {
-    let mut s = timer.state.lock().unwrap();
-    s.active_todo_id = Some(todo_id);
-    s.running = true;
-    Ok(())
-}
-
-#[tauri::command]
-fn get_timer_state(timer: tauri::State<timer::Timer>) -> Result<timer::TimerState, String> {
-    let s = timer.state.lock().unwrap();
-    Ok(timer::TimerState {
-        active_todo_id: s.active_todo_id,
-        task_name: s.task_name.clone(),
-        elapsed: s.elapsed,
-        total: s.total,
-        running: s.running,
-    })
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -75,12 +16,26 @@ pub fn run() {
                 .expect("Failed to get app data dir");
             std::fs::create_dir_all(&app_dir).expect("Failed to create app data dir");
             let db_path = app_dir.join("clock.db");
+
+            // Preserve existing data when upgrading from the old identifier
+            // (`com.ravish.task-clock`) to the Kairos identifier.
+            if !db_path.exists() {
+                if let Ok(data_dir) = app.path().data_dir() {
+                    let old_db = data_dir
+                        .join("com.ravish.task-clock")
+                        .join("clock.db");
+                    if old_db.exists() {
+                        let _ = std::fs::copy(&old_db, &db_path);
+                    }
+                }
+            }
+
             db::init_db(&db_path).expect("Failed to initialize database");
-            app.manage(DbPath(db_path));
 
             let handle = app.handle().clone();
-            let timer_state = timer::Timer::new(handle);
-            app.manage(timer_state);
+            let timer_db_path = db_path.clone();
+            app.manage(DbPath(db_path));
+            timer::spawn(handle, timer_db_path);
 
             let show_item = MenuItemBuilder::with_id("show", "Show")
                 .build(app)
@@ -102,7 +57,7 @@ pub fn run() {
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().cloned().unwrap())
                 .menu(&menu)
-                .tooltip("Task Clock")
+                .tooltip("Kairos")
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => {
                         if let Some(window) = app.get_webview_window("main") {
@@ -124,7 +79,8 @@ pub fn run() {
                     if let TrayIconEvent::Click { button, .. } = event {
                         match button {
                             MouseButton::Left => {
-                                if let Some(window) = tray.app_handle().get_webview_window("main") {
+                                if let Some(window) = tray.app_handle().get_webview_window("main")
+                                {
                                     let _ = window.show();
                                     let _ = window.set_focus();
                                 }
@@ -141,17 +97,17 @@ pub fn run() {
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![]),
+        ))
         .invoke_handler(tauri::generate_handler![
-            db::create_clock,
-            db::delete_clock,
-            db::get_clocks,
-            db::update_elapsed,
-            db::reset_todo,
-            db::reset_all,
-            start_timer,
-            pause_timer,
-            resume_timer,
-            get_timer_state,
+            db::get_events,
+            db::create_event,
+            db::update_event,
+            db::delete_event,
+            db::get_settings,
+            db::save_settings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,8 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Task Clock",
-  "version": "1.2.0",
-  "identifier": "com.ravish.task-clock",
+  "productName": "Kairos",
+  "mainBinaryName": "Kairos",
+  "version": "1.3.0",
+  "identifier": "com.ravish.kairos",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,10 +13,11 @@
   "app": {
     "windows": [
       {
-        "title": "Task Clock",
+        "title": "Kairos",
         "width": 320,
         "height": 500,
         "decorations": false,
+        "shadow": false,
         "skipTaskbar": true,
         "transparent": true,
         "resizable": true,
