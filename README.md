@@ -19,7 +19,7 @@
 
 ## Screenshots
 
-<div align="center">
+<!-- <div align="center">
 
 | | |
 |:---:|:---:|
@@ -28,8 +28,12 @@
 | ![Compact — Light Theme](resources/ui-pinned-light.png) | ![Compact — Dark Theme](resources/ui-pinned-dark.png) |
 | **Compact · Light** | **Compact · Dark** |
 
-</div>
+</div> -->
 
+| |
+|:---:|
+| ![UI — dark Theme](resources/calendar-ui.png) |
+| ![Pinned — dark Theme](resources/pinned.png) |
 
 ## Features
 
