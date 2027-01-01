@@ -1,4 +1,4 @@
-import { CalendarDays, Moon, Pin, Plus, Settings, Sun } from "lucide-react";
+import { Moon, Pin, Plus, Settings, Sun } from "lucide-react";
 import { MiniCalendar } from "./MiniCalendar";
 import type { Occurrence } from "@/lib/schedule";
 
@@ -35,9 +35,11 @@ export function Sidebar({
         data-tauri-drag-region="deep"
         className="flex items-center gap-2 px-1"
       >
-        <span className="flex size-6 items-center justify-center rounded-md bg-blue-500 text-white">
-          <CalendarDays className="size-3.5" />
-        </span>
+        <img
+          src="/kairos.png"
+          alt="Kairos"
+          className="size-6 rounded-md object-cover"
+        />
         <span className="text-sm font-semibold tracking-tight">Kairos</span>
       </div>
 

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import { Switch } from "@/components/ui/switch";
 import { open, save } from "@tauri-apps/plugin-dialog";
 
 export interface AppSettings {
@@ -385,25 +386,12 @@ export function SettingsModal({
                   Launch Kairos when you sign in
                 </span>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autostart === true}
-                aria-label="Start automatically at startup"
-                onClick={handleToggleAutostart}
+              <Switch
+                checked={autostart === true}
+                onCheckedChange={handleToggleAutostart}
                 disabled={autostart === null || autostartBusy}
-                className={`relative h-4 w-7 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-                  autostart
-                    ? "bg-blue-500"
-                    : "bg-neutral-400/50 dark:bg-neutral-600/70"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 size-3 rounded-full bg-white shadow-sm transition-transform ${
-                    autostart ? "translate-x-3" : "translate-x-0.5"
-                  }`}
-                />
-              </button>
+                aria-label="Start automatically at startup"
+              />
             </div>
             {autostartError && (
               <p className="text-[10px] leading-snug text-destructive">

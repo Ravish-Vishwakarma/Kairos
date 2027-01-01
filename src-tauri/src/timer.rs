@@ -197,7 +197,6 @@ pub fn spawn(app_handle: AppHandle, db_path: PathBuf) {
                     .builder()
                     .title(title)
                     .body(body)
-                    .icon("icons/32x32.png")
                     .show();
             }
 

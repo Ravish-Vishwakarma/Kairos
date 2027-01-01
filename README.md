@@ -17,22 +17,27 @@
 
 </div>
 
-## Screenshot
+## Screenshots
 
-| Calendar UI — dark theme |
-|:---:|
-| ![Kairos calendar UI](resources/calendar-ui.png) |
+**Main calendar — week view**
+
+![Kairos calendar UI](resources/main_ui.png)
+
+**Pinned widget**
+
+<img src="resources/pinned_ui.png" alt="Kairos pinned widget window" width="340" />
 
 ## Features
 
 - **Four calendar views** — Month grid, Week timeline, Day timeline and Schedule agenda list.
-- **Event details** — title, description, location, all-day toggle, start/end date and time, and a 15-color palette.
+- **Event details** — title, description, location, all-day toggle, start/end date and time picked with shadcn calendar and time-picker popovers, and a 15-color palette.
 - **Recurring events** — daily, weekly, monthly and yearly rules with intervals, weekday selection, end conditions (never / until / count) and per-occurrence exceptions (edit or cancel a single occurrence).
 - **Reminders** — native notifications with configurable lead time and notification templates (`{task}`, `{description}`, `{location}`).
 - **Offline-first storage** — events, recurrence exceptions, settings and theme live in a local SQLite database. No accounts, no profiles, no cloud sync.
 - **ICS import & export** — standard `.ics` calendar files including RRULE, EXDATE, RECURRENCE-ID overrides, VALARM reminders and colors.
 - **Full backup & restore** — export/import a versioned JSON backup containing every event, override, setting and the theme.
-- **Dark & light themes**, custom frameless window controls, collapsible sidebar, system tray, optional autostart.
+- **Dark & light themes**, custom frameless window controls, collapsible sidebar, system tray, optional autostart with a shadcn switch.
+- **shadcn/ui components** — calendar date picker, date picker popovers, custom time picker, switch and other UI primitives built on Radix UI and Tailwind CSS.
 - **Close to tray** — closing the calendar window (via the X button, Alt+F4 or the OS close button) hides it and keeps Kairos running in the system tray. Use the tray menu or left-click the tray icon to bring the window back, and **Quit** to exit completely.
 - **Pinned widget** — open a separate tiny always-on-top window showing the active or next event with a progress bar. Show or hide it from the sidebar or the system tray menu.
 
@@ -54,7 +59,7 @@ flowchart TB
     subgraph Frontend["Frontend (React + TypeScript + Tailwind)"]
         UI[Calendar UI<br/>Month / Week / Day / Schedule]
         MODALS[Event modal · Detail panel<br/>Settings modal]
-        WIDGET[Compact widget]
+        WIDGET[Pinned widget window]
     end
 
     subgraph Backend["Backend (Rust + Tauri)"]
@@ -86,10 +91,12 @@ flowchart TB
 | **Desktop Framework** | [Tauri v2](https://v2.tauri.app) |
 | **Frontend** | React 19 + TypeScript |
 | **Styling** | Tailwind CSS v4 |
+| **UI Components** | [shadcn/ui](https://ui.shadcn.com) + [Radix UI](https://www.radix-ui.com) |
+| **Date & Time Pickers** | `react-day-picker`, `date-fns`, shadcn Calendar & TimePicker |
 | **Backend** | Rust (2021 edition) |
 | **Database** | SQLite via `rusqlite` |
 | **Build Tooling** | Vite 7 |
-| **Icons** | Lucide React |
+| **Icons** | Lucide React + custom Kairos logo |
 | **Fonts** | Geist Variable |
 | **Notifications** | `tauri-plugin-notification` |
 | **File dialogs** | `tauri-plugin-dialog` |
@@ -160,7 +167,7 @@ Kairos/
 │   │   └── recurrence.ts       # RRULE form builder/parser/describer
 │   └── components/
 │       ├── Header.tsx          # Title, navigation, view switcher, window controls
-│       ├── Sidebar.tsx         # Create button, mini-month, theme/settings/compact
+│       ├── Sidebar.tsx         # Brand, Create button, mini-month, pinned/theme/settings
 │       ├── MiniCalendar.tsx    # Miniature month picker with event dots
 │       ├── MonthView.tsx       # Month grid
 │       ├── TimeGridView.tsx    # Week/day timeline with drag/resize
@@ -168,7 +175,17 @@ Kairos/
 │       ├── EventDetailPanel.tsx# Selected event panel with edit/delete scopes
 │       ├── EventModal.tsx      # Create/edit event form with recurrence builder
 │       ├── SettingsModal.tsx   # Reminders, autostart, ICS/backup import & export
-│       └── CompactWidget.tsx   # Pinned always-on-top window UI (rendered by PinnedApp.tsx)
+│       ├── CompactWidget.tsx   # Pinned always-on-top window UI (rendered by PinnedApp.tsx)
+│       └── ui/                 # shadcn/ui primitives
+│           ├── calendar.tsx    # shadcn Calendar (react-day-picker)
+│           ├── date-picker.tsx # Calendar popover date picker
+│           ├── time-picker.tsx # Hour / minute / AM-PM time picker
+│           ├── popover.tsx     # Radix popover wrapper
+│           ├── switch.tsx      # Radix switch (settings toggle)
+│           ├── button.tsx
+│           ├── input.tsx
+│           ├── label.tsx
+│           └── select.tsx
 ├── src-tauri/                  # Backend
 │   ├── src/
 │   │   ├── main.rs             # Rust entry point
@@ -179,7 +196,12 @@ Kairos/
 │   │   └── timer.rs            # Clock tick emitter + reminder notifications
 │   ├── tauri.conf.json         # Window / bundle / build config
 │   └── capabilities/           # Security permissions
-├── resources/                  # Logo & screenshots
+├── public/
+│   └── kairos.png              # App favicon & sidebar logo
+├── resources/                  # Logo & README screenshots
+│   ├── kairos.png
+│   ├── main_ui.png
+│   └── pinned_ui.png
 └── package.json
 ```
 
