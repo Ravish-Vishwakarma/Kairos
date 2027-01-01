@@ -1,15 +1,54 @@
-export interface ScheduleEvent {
-  id: number;
+export interface Occurrence {
+  occurrenceKey: string;
+  eventId: number;
+  uid: string;
   name: string;
   description: string;
-  start: number; // seconds from midnight
+  location: string;
+  color: string;
+  start: string; // local ISO "YYYY-MM-DDTHH:MM:SS"
+  end: string;
   duration: number; // seconds
+  allDay: boolean;
+  recurring: boolean;
+  originalStart: string | null;
+  masterStart: string;
+  reminderMinutes: number | null;
+  rrule: string;
+}
+
+export interface EventRecord {
+  id: number;
+  uid: string;
+  name: string;
+  description: string;
+  location: string;
+  color: string;
+  start: string;
+  duration: number;
+  allDay: boolean;
+  rrule: string;
+  exdates: string[];
+  reminderMinutes: number | null;
+}
+
+export interface EventInput {
+  name: string;
+  description: string;
+  location: string;
+  color: string;
+  start: string;
+  duration: number;
+  allDay: boolean;
+  rrule: string;
+  reminderMinutes: number | null;
 }
 
 export const DAY_SECONDS = 86_400;
+export const DAY_MS = 86_400_000;
 export const HOUR_HEIGHT = 64; // px per hour
-export const SNAP_SECONDS = 15 * 60; // 15-minute grid
-export const MIN_DURATION = 15 * 60;
+export const SNAP_MINUTES = 15;
+export const MIN_DURATION_MINUTES = 15;
 
 export const COLORS = [
   "#ef4444",
@@ -29,8 +68,11 @@ export const COLORS = [
   "#84cc16",
 ];
 
-export function getColor(id: number): string {
-  return COLORS[id % COLORS.length];
+export const DEFAULT_COLOR = "#3b82f6";
+
+export function getEventColor(occ: { color: string; eventId: number }): string {
+  if (occ.color && /^#[0-9a-fA-F]{6}$/.test(occ.color)) return occ.color;
+  return COLORS[Math.abs(occ.eventId) % COLORS.length];
 }
 
 /** Picks dark or light text depending on the background luminance. */
@@ -43,41 +85,137 @@ export function getTextColor(hex: string): string {
   return luminance > 0.62 ? "#1c1917" : "#ffffff";
 }
 
+export function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-export function nowSeconds(date: Date = new Date()): number {
-  return date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds();
+export function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-export function snapDown(seconds: number, step: number = SNAP_SECONDS): number {
-  return Math.floor(seconds / step) * step;
+export function endOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
 }
 
-export function snapNearest(seconds: number, step: number = SNAP_SECONDS): number {
-  return Math.round(seconds / step) * step;
+export function addDays(date: Date, days: number): Date {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() + days,
+    date.getHours(),
+    date.getMinutes(),
+    date.getSeconds(),
+  );
+}
+
+export function startOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+export function endOfMonth(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999);
+}
+
+export function addMonths(date: Date, months: number): Date {
+  return new Date(date.getFullYear(), date.getMonth() + months, 1);
+}
+
+export function startOfWeek(date: Date, weekStartsOn = 0): Date {
+  const day = date.getDay();
+  const diff = (day - weekStartsOn + 7) % 7;
+  return addDays(startOfDay(date), -diff);
+}
+
+export function daysInMonth(year: number, month: number): number {
+  return new Date(year, month + 1, 0).getDate();
+}
+
+export function isSameDay(a: Date, b: Date): boolean {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+export function isSameMonth(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+}
+
+export function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+export function toLocalIso(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+}
+
+export function parseLocal(iso: string): Date {
+  const [datePart, timePart = "00:00:00"] = iso.split("T");
+  const [y, m, d] = datePart.split("-").map(Number);
+  const [hh, mm, ss] = timePart.split(":").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, ss || 0);
+}
+
+export function dateTimeWithMinutes(date: Date, minutes: number): Date {
+  const base = startOfDay(date);
+  return new Date(
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate(),
+    0,
+    minutes,
+    0,
+    0,
+  );
+}
+
+/** e.g. "2:32:05 PM" */
+export function formatClock(date: Date): string {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  const s = date.getSeconds();
+  const suffix = h >= 12 ? "PM" : "AM";
+  const displayHour = h % 12 === 0 ? 12 : h % 12;
+  return `${displayHour}:${pad2(m)}:${pad2(s)} ${suffix}`;
 }
 
 /** e.g. "9:00 AM", "12:30 PM" */
-export function formatTime(seconds: number): string {
-  const totalMinutes = Math.floor(seconds / 60);
-  const hour = Math.floor(totalMinutes / 60) % 24;
-  const minute = totalMinutes % 60;
-  const suffix = hour >= 12 ? "PM" : "AM";
-  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
-  return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
+export function formatTime(date: Date): string {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  const suffix = h >= 12 ? "PM" : "AM";
+  const displayHour = h % 12 === 0 ? 12 : h % 12;
+  return `${displayHour}:${pad2(m)} ${suffix}`;
 }
 
-/** e.g. "12 AM", "1 PM" for the left gutter. */
+/** e.g. "9:00 AM – 10:30 AM", or includes dates across multiple days. */
+export function formatTimeRange(start: Date, end: Date): string {
+  if (isSameDay(start, end)) {
+    return `${formatTime(start)} – ${formatTime(end)}`;
+  }
+  const startLabel = `${formatMonthShort(start)} ${start.getDate()}, ${formatTime(start)}`;
+  const endLabel = `${formatMonthShort(end)} ${end.getDate()}, ${formatTime(end)}`;
+  return `${startLabel} – ${endLabel}`;
+}
+
+/** e.g. "9a", "9:30a", "12p" */
+export function formatTimeCompact(date: Date): string {
+  const h = date.getHours();
+  const m = date.getMinutes();
+  const displayHour = h % 12 === 0 ? 12 : h % 12;
+  return `${displayHour}${m === 0 ? "" : `:${pad2(m)}`}${h >= 12 ? "p" : "a"}`;
+}
+
+/** e.g. "12 AM", "1 PM" for the time gutter. */
 export function formatHourLabel(hour: number): string {
   const suffix = hour >= 12 ? "PM" : "AM";
   const displayHour = hour % 12 === 0 ? 12 : hour % 12;
   return `${displayHour} ${suffix}`;
-}
-
-export function formatTimeRange(start: number, duration: number): string {
-  return `${formatTime(start)} – ${formatTime(start + duration)}`;
 }
 
 /** e.g. "1h 25m", "45m" */
@@ -96,63 +234,173 @@ export function formatRemaining(seconds: number): string {
   const h = Math.floor(clamped / 3600);
   const m = Math.floor((clamped % 3600) / 60);
   const s = clamped % 60;
-  return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${h}:${pad2(m)}:${pad2(s)}`;
 }
 
-/** e.g. "2:32:05 PM" */
-export function formatClock(seconds: number): string {
-  const total = Math.max(0, Math.floor(seconds)) % DAY_SECONDS;
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  const suffix = h >= 12 ? "PM" : "AM";
-  const displayHour = h % 12 === 0 ? 12 : h % 12;
-  return `${displayHour}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")} ${suffix}`;
+export function formatMonthYear(date: Date): string {
+  return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 }
 
-export interface EventLayout {
-  event: ScheduleEvent;
+export function formatMonthShort(date: Date): string {
+  return date.toLocaleDateString("en-US", { month: "short" });
+}
+
+export function formatFullDate(date: Date): string {
+  return date.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function formatLongDate(date: Date): string {
+  return date.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+export function formatShortWeekday(date: Date): string {
+  return date.toLocaleDateString("en-US", { weekday: "short" });
+}
+
+export function formatLongWeekday(date: Date): string {
+  return date.toLocaleDateString("en-US", { weekday: "long" });
+}
+
+export function formatWeekRange(start: Date, end: Date): string {
+  // end is exclusive
+  const last = addDays(end, -1);
+  if (isSameMonth(start, last)) {
+    if (start.getFullYear() === last.getFullYear()) {
+      return `${formatMonthShort(start)} ${start.getDate()} – ${last.getDate()}, ${start.getFullYear()}`;
+    }
+  }
+  if (start.getFullYear() === last.getFullYear()) {
+    return `${formatMonthShort(start)} ${start.getDate()} – ${formatMonthShort(last)} ${last.getDate()}, ${start.getFullYear()}`;
+  }
+  return `${formatMonthShort(start)} ${start.getDate()}, ${start.getFullYear()} – ${formatMonthShort(last)} ${last.getDate()}, ${last.getFullYear()}`;
+}
+
+export function describeReminder(minutes: number | null): string {
+  if (minutes === null) return "No reminder";
+  if (minutes === 0) return "At start time";
+  if (minutes % 1440 === 0) {
+    const days = minutes / 1440;
+    return `${days} day${days === 1 ? "" : "s"} before`;
+  }
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60;
+    return `${hours} hour${hours === 1 ? "" : "s"} before`;
+  }
+  return `${minutes} minute${minutes === 1 ? "" : "s"} before`;
+}
+
+/** Occurrences (all types) that overlap the given calendar day. */
+export function occurrencesForDay(
+  occurrences: Occurrence[],
+  day: Date,
+): Occurrence[] {
+  const dayStart = startOfDay(day).getTime();
+  const dayEnd = dayStart + DAY_MS;
+  return occurrences
+    .filter((occ) => {
+      const start = parseLocal(occ.start).getTime();
+      const end = parseLocal(occ.end).getTime();
+      return start < dayEnd && end > dayStart;
+    })
+    .sort((a, b) => {
+      if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+      const diff = parseLocal(a.start).getTime() - parseLocal(b.start).getTime();
+      if (diff !== 0) return diff;
+      return a.eventId - b.eventId;
+    });
+}
+
+export interface DaySegment {
+  occurrence: Occurrence;
+  startMinutes: number;
+  endMinutes: number;
   lane: number;
   lanes: number;
 }
 
-/** Gives overlapping events side-by-side lanes. */
-export function layoutEvents(events: ScheduleEvent[]): EventLayout[] {
-  const sorted = [...events].sort(
-    (a, b) => a.start - b.start || b.duration - a.duration || a.id - b.id,
+/** Positions non-all-day events within a single day column, side-by-side on overlap. */
+export function layoutDayOccurrences(
+  occurrences: Occurrence[],
+  day: Date,
+): DaySegment[] {
+  const dayStart = startOfDay(day).getTime();
+  const dayEnd = dayStart + DAY_MS;
+  const items: { occ: Occurrence; startMinutes: number; endMinutes: number }[] =
+    [];
+
+  for (const occ of occurrences) {
+    if (occ.allDay) continue;
+    const start = parseLocal(occ.start).getTime();
+    const end = parseLocal(occ.end).getTime();
+    if (start >= dayEnd || end <= dayStart) continue;
+    const startMinutes = Math.max(0, (Math.max(start, dayStart) - dayStart) / 60000);
+    const endMinutes = Math.min(1440, (Math.min(end, dayEnd) - dayStart) / 60000);
+    if (endMinutes <= startMinutes) continue;
+    items.push({ occ, startMinutes, endMinutes });
+  }
+
+  items.sort(
+    (a, b) =>
+      a.startMinutes - b.startMinutes ||
+      b.endMinutes - a.endMinutes ||
+      a.occ.eventId - b.occ.eventId,
   );
-  const result: EventLayout[] = [];
-  let cluster: ScheduleEvent[] = [];
+
+  const result: DaySegment[] = [];
+  let cluster: typeof items = [];
   let clusterEnd = -1;
 
   const flush = () => {
     if (cluster.length === 0) return;
     const laneEnds: number[] = [];
-    const assigned = cluster.map((event) => {
-      let lane = laneEnds.findIndex((end) => end <= event.start);
+    const assigned = cluster.map((item) => {
+      let lane = laneEnds.findIndex((end) => end <= item.startMinutes);
       if (lane === -1) {
         lane = laneEnds.length;
-        laneEnds.push(event.start + event.duration);
+        laneEnds.push(item.endMinutes);
       } else {
-        laneEnds[lane] = event.start + event.duration;
+        laneEnds[lane] = item.endMinutes;
       }
-      return { event, lane };
+      return { ...item, lane };
     });
     const lanes = laneEnds.length;
     for (const item of assigned) {
-      result.push({ ...item, lanes });
+      result.push({
+        occurrence: item.occ,
+        startMinutes: item.startMinutes,
+        endMinutes: item.endMinutes,
+        lane: item.lane,
+        lanes,
+      });
     }
     cluster = [];
     clusterEnd = -1;
   };
 
-  for (const event of sorted) {
-    if (cluster.length > 0 && event.start >= clusterEnd) {
+  for (const item of items) {
+    if (cluster.length > 0 && item.startMinutes >= clusterEnd) {
       flush();
     }
-    cluster.push(event);
-    clusterEnd = Math.max(clusterEnd, event.start + event.duration);
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.endMinutes);
   }
   flush();
   return result;
+}
+
+/** All-day occurrences overlapping a given day. */
+export function allDayOccurrencesForDay(
+  occurrences: Occurrence[],
+  day: Date,
+): Occurrence[] {
+  return occurrencesForDay(occurrences, day).filter((occ) => occ.allDay);
 }

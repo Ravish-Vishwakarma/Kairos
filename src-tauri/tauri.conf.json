@@ -13,15 +13,40 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Kairos",
-        "width": 320,
-        "height": 500,
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640,
+        "center": true,
         "decorations": false,
         "shadow": false,
-        "skipTaskbar": true,
+        "skipTaskbar": false,
         "transparent": true,
         "resizable": true,
         "fullscreen": false,
+        "acceptFirstMouse": true
+      },
+      {
+        "label": "compact",
+        "title": "Kairos Pinned",
+        "url": "index.html?window=compact",
+        "width": 284,
+        "height": 56,
+        "minWidth": 284,
+        "minHeight": 56,
+        "maxWidth": 284,
+        "maxHeight": 56,
+        "resizable": false,
+        "decorations": false,
+        "shadow": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "focus": false,
+        "center": false,
         "acceptFirstMouse": true
       }
     ],
